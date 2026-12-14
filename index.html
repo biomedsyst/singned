@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Assinador</title>
+<meta name="description" content="Assine documentos PDF com validação eletrônica. Tudo local, sem upload.">
+<meta name="theme-color" content="#12405c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Assinador">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="top">
+  <h1>Assinador</h1>
+  <span class="badge" title="Nenhum arquivo sai do seu dispositivo">🔒 100% local</span>
+  <button id="btnInstall" class="ghost small" hidden>Instalar</button>
+</header>
+
+<main>
+
+  <!-- ============ ASSINAR ============ -->
+  <section id="tab-sign" class="tab active">
+
+    <div id="noSig" class="notice warn" hidden>
+      Você ainda não cadastrou sua assinatura.
+      <button class="link" data-goto="sig">Cadastrar agora</button>
+    </div>
+
+    <div id="pick" class="card center">
+      <label class="dropzone" for="fileDoc">
+        <span class="big">📄</span>
+        <strong>Selecionar documento</strong>
+        <small>PDF ou imagem (JPG, PNG). O arquivo não é enviado a lugar nenhum.</small>
+      </label>
+      <input id="fileDoc" type="file" accept="application/pdf,.pdf,image/*" hidden>
+    </div>
+
+    <div id="viewer" hidden>
+      <div class="docbar">
+        <span id="docName" class="docname"></span>
+        <button id="btnChange" class="ghost small">Trocar</button>
+      </div>
+
+      <div class="toolbar">
+        <button id="prev" class="icon" aria-label="Página anterior">‹</button>
+        <span id="pageLabel">1 / 1</span>
+        <button id="next" class="icon" aria-label="Próxima página">›</button>
+        <span class="spacer"></span>
+        <button id="btnSelect" class="primary-outline">✍ Marcar área</button>
+      </div>
+
+      <div id="stage" class="stage">
+        <canvas id="pageCanvas"></canvas>
+        <div id="overlay" class="overlay"></div>
+      </div>
+      <p id="hint" class="hint">Toque em <b>Marcar área</b> e arraste sobre a página onde a assinatura deve ficar. Depois mova ou redimensione pelo canto.</p>
+
+      <div class="card">
+        <div class="row between">
+          <strong id="summary">Nenhuma área marcada</strong>
+          <span>
+            <button id="btnRepeat" class="ghost small" disabled>Todas as páginas</button>
+            <button id="btnClear" class="ghost small" disabled>Limpar</button>
+          </span>
+        </div>
+        <label class="check">
+          <input type="checkbox" id="optStamp" checked>
+          <span>Incluir carimbo de validação (nome, data/hora, ID e hash)</span>
+        </label>
+      </div>
+
+      <button id="btnSign" class="primary wide" disabled>Assinar e salvar</button>
+    </div>
+  </section>
+
+  <!-- ============ MINHA ASSINATURA ============ -->
+  <section id="tab-sig" class="tab">
+    <div class="card">
+      <h2>Assinatura principal</h2>
+      <div id="sigCurrent" class="sigcurrent"></div>
+    </div>
+
+    <div class="card">
+      <label class="field">Nome completo (aparece no carimbo)
+        <input id="sigName" type="text" autocomplete="name" placeholder="Seu nome">
+      </label>
+      <label class="field">Complemento (opcional)
+        <input id="sigExtra" type="text" placeholder="Ex.: Líder de Engenharia Clínica · CREA-SE 0000">
+      </label>
+
+      <div class="seg" role="tablist">
+        <button id="modeDraw" class="on">Desenhar</button>
+        <button id="modeImport">Usar imagem</button>
+      </div>
+
+      <div class="row ink">
+        <span>Tinta</span>
+        <button class="swatch on" data-color="#111111" style="--c:#111111" aria-label="Preto"></button>
+        <button class="swatch" data-color="#0b3d91" style="--c:#0b3d91" aria-label="Azul"></button>
+        <span class="spacer"></span>
+      </div>
+
+      <div id="panelDraw">
+        <div class="padwrap"><canvas id="pad"></canvas></div>
+        <div class="row">
+          <label class="range">Espessura <input id="penW" type="range" min="1.5" max="7" step="0.5" value="3.5"></label>
+          <span class="spacer"></span>
+          <button id="padUndo" class="ghost small">Desfazer</button>
+          <button id="padClear" class="ghost small">Limpar</button>
+        </div>
+      </div>
+
+      <div id="panelImport" hidden>
+        <label class="dropzone mini" for="fileSig"><strong>Escolher foto/imagem da assinatura</strong><small>Assine em papel branco com caneta escura e fotografe.</small></label>
+        <input id="fileSig" type="file" accept="image/*" hidden>
+        <div class="padwrap checker"><canvas id="impCanvas" width="10" height="10"></canvas></div>
+        <label class="range">Limpeza do fundo <input id="impThr" type="range" min="120" max="250" step="1" value="215"></label>
+      </div>
+
+      <button id="saveSig" class="primary wide">Salvar assinatura</button>
+      <p class="hint">Fica guardada apenas neste navegador (IndexedDB). Se limpar os dados do site, ela é apagada.</p>
+    </div>
+  </section>
+
+  <!-- ============ HISTÓRICO ============ -->
+  <section id="tab-hist" class="tab">
+    <div class="card">
+      <h2>Documentos assinados</h2>
+      <p class="hint" id="histInfo"></p>
+      <div id="histList"></div>
+    </div>
+  </section>
+
+  <!-- ============ VALIDAR ============ -->
+  <section id="tab-val" class="tab">
+    <div class="card center">
+      <h2>Validar documento</h2>
+      <p class="hint">Selecione um PDF para conferir se ele é idêntico ao que foi assinado e registrado neste dispositivo.</p>
+      <label class="dropzone mini" for="fileVal"><strong>Selecionar PDF para validar</strong></label>
+      <input id="fileVal" type="file" accept="application/pdf,.pdf" hidden>
+    </div>
+    <div id="valResult"></div>
+  </section>
+
+</main>
+
+<nav class="bottom">
+  <button data-tab="sign" class="active"><span>✍️</span>Assinar</button>
+  <button data-tab="sig"><span>🖋️</span>Assinatura</button>
+  <button data-tab="hist"><span>🗂️</span>Histórico</button>
+  <button data-tab="val"><span>✅</span>Validar</button>
+</nav>
+
+<dialog id="dlg">
+  <div id="dlgBody"></div>
+</dialog>
+<div id="busy" hidden><div class="spin"></div><span id="busyMsg">Processando…</span></div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="libs/pdf-lib.min.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
