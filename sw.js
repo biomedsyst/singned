@@ -1,5 +1,5 @@
 // Service worker: app shell offline (stale-while-revalidate). Aumente VERSION a cada publicação.
-const VERSION = 'assinador-v1';
+const VERSION = 'assinador-v2';
 const SHELL = [
   './', 'index.html', 'styles.css', 'app.js', 'manifest.webmanifest',
   'libs/pdf.min.mjs', 'libs/pdf.worker.min.mjs', 'libs/pdf-lib.min.js',
